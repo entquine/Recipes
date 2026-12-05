@@ -374,6 +374,16 @@ function setTick(scope, key, value) {
 // Shopping ticks are saved per list (the Shopping tab's List date), so a new weekly list starts unticked.
 const SHOP = () => (autoShop() ? 'shopping-auto' : state.model && state.model.shopList ? 'shopping-' + state.model.shopList : 'shopping');
 const isShopScope = (scope) => scope === 'shopping' || scope.startsWith('shopping-');
+// A meal brought back with an Again date starts with no ticks: once per Again date, its old ticks (from the last time
+// it was made) are cleared. The date is kept in the ticks as '@again', so ticks made after that stay.
+function resetAgainTicks() {
+  if (!state.model || state.guest || (state.firebase && (!state.user || !ticksLoaded))) return;
+  for (const meal of state.model.meals) {
+    const again = meal.main && meal.main.again; if (!again) continue;
+    const t = state.ticks[meal.id] || {}; if (t['@again'] === again) continue;
+    if (Object.keys(t).some((k) => k !== '@again')) clearScope(meal.id, { '@again': again }); else setTick(meal.id, '@again', again);
+  }
+}
 async function clearScope(scope, k = {}) { // k: the ticks to put back (for Undo); empty clears them
   if (!state.firebase) { state.ticks[scope] = { ...k }; ls.set('local-ticks', state.ticks); refreshTicks(); return; }
   state.ticks[scope] = { ...k }; refreshTicks();
@@ -397,7 +407,7 @@ function startFirestore() {
     state.ticks = ticks; state.dbError = '';
     lastSnapPending = snap.metadata.hasPendingWrites;
     updateSync(snap.metadata.fromCache);
-    if (!snap.metadata.fromCache) { ticksLoaded = true; tidyOldLists(); }
+    if (!snap.metadata.fromCache) { ticksLoaded = true; tidyOldLists(); setTimeout(resetAgainTicks, 0); }
     refreshTicks();
   }), (err) => {
     console.error(err);
@@ -1208,7 +1218,7 @@ function setRows(rows, info) {
   if (!model.meals.length && !model.past.length) throw new Error('No recipes found in recipes.xlsx. Is there a tab named "Recipes" with the usual columns?');
   const sig = JSON.stringify(rows);
   const changed = sig !== state.rowsSig;
-  state.rowsSig = sig; state.model = model; setTimeout(syncGuestFeast, 0);
+  state.rowsSig = sig; state.model = model; setTimeout(syncGuestFeast, 0); setTimeout(resetAgainTicks, 0);
   ls.set('recipes-cache', rows);
   state.recipeInfo = info; ls.set('recipes-info', info);
   if (changed) route();
