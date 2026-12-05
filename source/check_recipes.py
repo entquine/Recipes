@@ -322,8 +322,10 @@ def collections_check(wb, names, path, errors, warnings):
         counts[str(coll).strip()] = counts.get(str(coll).strip(), 0) + 1
         if image:
             img = str(image).strip()
-            if img.startswith("/") or "://" in img:
-                errors.append(f"{where}: Image should be a file in this repository, like images/christmas-cookies/gingerbread.jpg, found {img!r}")
+            if re.match(r"^https://", img):
+                pass  # the recipe page's own photo, shown from its site
+            elif img.startswith("/") or "://" in img:
+                errors.append(f"{where}: Image should be https://… (the recipe page's photo) or a file in this repository, like images/christmas-cookies/gingerbread.jpg, found {img!r}")
             elif not os.path.isfile(os.path.join(root, img)):
                 errors.append(f"{where}: Image file {img!r} is not in the repository")
             elif os.path.getsize(os.path.join(root, img)) > 400_000:

@@ -1155,3 +1155,4 @@ nav.seg[aria-label="Planning"] a { flex: 1 1 auto; white-space: nowrap; padding-
 .colbigslot { width: 100%; aspect-ratio: 1 / 1; max-height: 42vh; border-radius: 12px; overflow: hidden; margin: 0 0 10px; }
 .colphotobtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .colphotobtns .photobtn[hidden] { display: none; }
+.colimg img.colpic { position: absolute; inset: 0; }

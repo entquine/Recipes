@@ -1,6 +1,7 @@
 // What's new, shown folded in Settings. Newest first. Small tweaks are folded into a nearby entry.
 // Add an entry for each version you push (plain language, a line or two per change).
 export const WHATS_NEW = [
+  ['142', ['Christmas cookies: every idea shows the photo from its recipe page.']],
   ['139', ['Planning: picture collections, starting with Christmas cookies. Tap one for its details, the original page, the full recipe once there is one, or Add to Ideas. A cookie without a picture can get one from your phone (Add photo, shared with both phones).', 'A recipe brought back to make again (like the quesadillas) starts with its steps unticked, instead of still showing last time’s ticks.']],
   ['138', ['Thanksgiving is put away until next year: it’s in the Recipe Book as “Thanksgiving Dinner” (opens the whole feast page), and off the Meals and shopping lists. A guest sees nothing for now.']],
   ['137', ['On Thanksgiving day, a dish’s steps with a clock time (like “12:15 PM: take the ham out”) show “in 23 min” when it’s under an hour away, then “now”.']],

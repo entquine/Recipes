@@ -714,7 +714,7 @@ function renderCollection(sl) {
   let h = banners() + planningSwitch('c-' + c.slug);
   h += `<p class="small colintro">${c.items.length} ${c.items.length === 1 ? 'idea' : 'ideas'}. Tap one for details.</p><div class="colgrid">`;
   h += c.items.map((it, i) => { const rec = collectionRecipe(it);
-    return `<button type="button" class="colcard" data-colitem="${esc(c.slug)}|${i}"><span class="colimg">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy">` : `<i>🍪</i><span class="colphoto" data-photo="${esc(colPhotoKey(c, it))}" data-name="${esc(it.name)}" hidden></span>`}</span>
+    return `<button type="button" class="colcard" data-colitem="${esc(c.slug)}|${i}"><span class="colimg"><i>🍪</i>${it.image ? `<img class="colpic" src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="colphoto" data-photo="${esc(colPhotoKey(c, it))}" data-name="${esc(it.name)}" hidden></span>`}</span>
       <span class="colbody"><b>${esc(it.name)}</b>${it.text ? `<span class="coltext">${esc(it.text)}</span>` : ''}${rec ? '<em class="coltag">Recipe ✓</em>' : inIdeas(it) ? '<em class="coltag idea">In Ideas</em>' : ''}</span></button>`; }).join('');
   view().innerHTML = h + '</div>';
   paintPhotos();
@@ -723,7 +723,7 @@ async function collectionItem(sl, i) {
   const c = ((state.model && state.model.collections) || []).find((x) => x.slug === sl), it = c && c.items[+i]; if (!it) return;
   const rec = collectionRecipe(it), site = it.link ? (() => { try { return new URL(fixUrl(it.link)).hostname.replace(/^www\./, ''); } catch { return ''; } })() : '';
   const pk = colPhotoKey(c, it);
-  const photoHtml = it.image ? `<img class="colbig" src="${esc(it.image)}" alt="">`
+  const photoHtml = it.image ? `<img class="colbig" src="${esc(it.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`
     : `<div class="colbigslot" data-photo="${esc(pk)}" data-name="${esc(it.name)}" hidden></div><div class="colphotobtns"><button type="button" class="photobtn" data-addphoto="${esc(pk)}" hidden>${ICONS.camera} Add photo</button><button type="button" class="photobtn" data-hasphoto="${esc(pk)}" data-replacephoto="${esc(pk)}" hidden>Replace photo</button><button type="button" class="photobtn" data-hasphoto="${esc(pk)}" data-removephoto="${esc(pk)}" data-name="${esc(it.name)}" hidden>Remove</button></div>`;
   setTimeout(paintPhotos, 0);
   const r = await formDialog(`${photoHtml}<p class="picktitle">${esc(it.name)}</p>${it.text ? `<p class="coldesc">${esc(it.text)}</p>` : ''}
