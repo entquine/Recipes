@@ -59,6 +59,7 @@ def main(path):
     else:
         warnings.append('No "Archive" tab (past recipes). Add one with the same columns as Recipes when archiving a meal')
     same_dish_check(wb, names, warnings)
+    collections_check(wb, names, path, errors, warnings)
     shopping_check(wb, names, errors, warnings)
     shop_report(warnings)
     for w in warnings:
@@ -293,6 +294,48 @@ def shopping_check(wb, names, errors, warnings):
         print(f"Shopping list: {sum(1 for r in sh.iter_rows(min_row=2, values_only=True) if r and r[0])} items, list {', '.join(sorted(lists)) or '(none)'}")
     else:
         warnings.append('No "Shopping" tab')
+
+
+COLLECTION_COLS = ["Collection", "Order", "Name", "Image", "Text", "Link", "Recipe"]
+
+
+def collections_check(wb, names, path, errors, warnings):
+    """Tab "Collections": picture ideas (e.g. Christmas cookies). Images are files in this repository."""
+    import os
+    if "collections" not in names:
+        return
+    ws = wb[names["collections"]]
+    header = [str(c.value or "").strip() for c in ws[1]]
+    if header[: len(COLLECTION_COLS)] != COLLECTION_COLS:
+        errors.append(f"Collections columns must be {COLLECTION_COLS}, found {header}")
+        return
+    root = os.path.dirname(os.path.abspath(path))
+    counts = {}
+    for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+        if not row or not any(row):
+            continue
+        coll, order, name, image, text, link, recipe = (list(row) + [None] * 7)[:7]
+        where = f"Collections row {i}"
+        if not coll or not name:
+            errors.append(f"{where}: needs a Collection and a Name")
+            continue
+        counts[str(coll).strip()] = counts.get(str(coll).strip(), 0) + 1
+        if image:
+            img = str(image).strip()
+            if img.startswith("/") or "://" in img:
+                errors.append(f"{where}: Image should be a file in this repository, like images/christmas-cookies/gingerbread.jpg, found {img!r}")
+            elif not os.path.isfile(os.path.join(root, img)):
+                errors.append(f"{where}: Image file {img!r} is not in the repository")
+            elif os.path.getsize(os.path.join(root, img)) > 400_000:
+                warnings.append(f"{where}: Image {img!r} is {os.path.getsize(os.path.join(root, img)) // 1000} KB; shrink it to about 800 px and under 250 KB so the page loads quickly")
+        else:
+            warnings.append(f"{where}: {name!r} has no Image")
+        if link and not re.match(r"^https?://", str(link).strip()):
+            warnings.append(f"{where}: Link should be a full web address (https://...)")
+        if recipe and str(recipe).strip() not in ALL_IDS:
+            errors.append(f"{where}: Recipe {recipe!r} is not a dish ID in Recipes or Archive")
+    for c, n in counts.items():
+        print(f"Collection {c!r}: {n} ideas")
 
 
 if __name__ == "__main__":

@@ -100,6 +100,14 @@ The app's **Planning** tab collects recipe ideas from both people: a recipe name
 - Only put an idea in the Recipes tab (as a numbered meal with sides and a full Plan) if the owner asks to plan it as a meal now.
 Then check and push as usual, and list the dishes added.
 
+### Tab "Collections" (picture ideas, e.g. Christmas cookies)
+A collection is a set of ideas with pictures, shown in the app under **Planning → <collection name>** (next to Recipe Book and Ideas) as a grid of photos. Tapping one shows its picture, note, **View original** (the Link), **Open recipe** (once there's a full recipe) or **Add to Ideas** (puts it on the Planning Ideas list, so it comes to you as a normal idea to write up).
+- Columns, in this order: `Collection` (e.g. `Christmas cookies`; every row with the same name is one collection, and its tab appears by itself), `Order` (1, 2, 3 …), `Name` (e.g. `Gingerbread Men`), `Image`, `Text` (one or two short sentences: what it is, why it's good), `Link` (the recipe page, `https://…`, optional), `Recipe` (optional: the dish ID of a full recipe in Recipes or Archive; without it the app also finds a dish whose name contains the idea's Name).
+- **Images are files in this repository**, e.g. `images/christmas-cookies/gingerbread-men.jpg` (folder = the collection's name in lower case with dashes, file = the idea's name the same way). The Image column holds that path. Make them JPEG, about 800 px on the longest side and under 250 KB (resize with Pillow: `pip install pillow`). Use the photo from the recipe's own page (keep that page in Link). This repository is public, so the pictures are too.
+- Respect the household's food notes when choosing ideas: **no cinnamon** (allergy; check spice mixes like pumpkin pie or apple pie spice too) and look at the Tips in current recipes for anything else.
+- An idea isn't a recipe: it has no ingredients or shopping. When the owner wants to make one, write it up as a full recipe (Archive, Type `Dessert`, the idea's Name inside the Recipe name) and put its dish ID in the idea's `Recipe` column.
+- Run the checker: it reports missing image files, oversized images and Recipe IDs that don't exist. Then commit the images together with `recipes.xlsx` and push.
+
 ### Combined order (cooking all the dishes together)
 For every meal in the Recipes tab that has sides, fill the **Combined order** column on every Step row of every dish in the meal: the order you'd actually do them in when cooking the whole meal at once, following the Plan rows' timing (start the slowest dish first, slot the quick steps in while things roast or simmer). Number across the whole meal (1, 2, 3 …; decimals like `4.5` are fine for inserting later). Prep steps that are on the Prep list can come first. Don't change the steps themselves: the combined view reuses them, so their ticks stay shared. Archive entries (single dishes) don't need it.
 

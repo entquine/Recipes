@@ -1132,3 +1132,20 @@ body.guest #addinline, body.guest .needbtn, body.guest .staplehint, body.guest #
 }
 .duein { display: inline-block; margin: 0 6px 0 2px; padding: 0 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); font-size: 12.5px; font-weight: 800; vertical-align: 1px; white-space: nowrap; }
 .duein.isnow { background: var(--danger); border-color: var(--danger); color: #fff; }
+/* Collections (e.g. Christmas cookies): a grid of pictures */
+.colintro { margin: 0 2px 10px; }
+.colgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 760px) { .colgrid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+.colcard { display: flex; flex-direction: column; padding: 0; border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.colimg { display: block; aspect-ratio: 1 / 1; background: var(--surface-2); overflow: hidden; }
+.colimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.colimg i { display: flex; height: 100%; align-items: center; justify-content: center; font-size: 42px; font-style: normal; }
+.colbody { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px 11px; }
+.colbody b { font-size: 15.5px; line-height: 1.25; }
+.coltext { font-size: 13px; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.coltag { align-self: flex-start; margin-top: 3px; font-style: normal; font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--c1-soft); color: var(--c1); }
+.coltag.idea { background: var(--c0-soft); color: var(--c0); }
+.colbig { display: block; width: 100%; max-height: 42vh; object-fit: cover; border-radius: 12px; margin: 0 0 10px; }
+.coldesc { margin: -4px 0 10px; color: var(--muted); font-size: 14.5px; line-height: 1.4; }
+a.pickopt { text-decoration: none; color: inherit; }
+nav.seg[aria-label="Planning"] a { flex: 1 1 auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }

@@ -96,13 +96,13 @@ function rowsFromWorkbook(wb) {
   const find = (name) => wb.SheetNames.find((n) => n.trim().toLowerCase() === name);
   const toRows = (n) => (n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false }) : []);
   const recipesName = find('recipes') || wb.SheetNames[0];
-  return { recipes: toRows(recipesName), shopping: toRows(find('shopping')), archive: toRows(find('archive')) };
+  return { recipes: toRows(recipesName), shopping: toRows(find('shopping')), archive: toRows(find('archive')), collections: toRows(find('collections')) };
 }
 function keyed(row) { // lower-case, trimmed column names
   const o = {}; for (const k in row) o[k.trim().toLowerCase()] = norm(row[k]); return o;
 }
 
-function buildModel({ recipes, shopping, archive = [] }) {
+function buildModel({ recipes, shopping, archive = [], collections = [] }) {
   const current = buildMeals(recipes);
   const names = new Set(current.map((x) => x.name));
   const past = buildMeals(archive).filter((x) => !names.has(x.name)); // a meal in both tabs counts as current
@@ -112,7 +112,19 @@ function buildModel({ recipes, shopping, archive = [] }) {
   const by = new Map();
   for (const meal of [...current, ...past]) for (const d of meal.dishes) { const k = d.type + '|' + d.name.trim().toLowerCase(); if (!by.has(k)) by.set(k, []); by.get(k).push({ meal, dish: d }); }
   for (const g of by.values()) if (g.length > 1) { const canon = g.map((x) => x.dish.id || '').filter(Boolean).sort()[0]; g.forEach((x) => { x.dish.group = g; if (canon) x.dish.canon = canon; }); }
-  return { meals: current, past, ...buildShopping(shopping) };
+  return { meals: current, past, collections: buildCollections(collections), ...buildShopping(shopping) };
+}
+// Collections (tab "Collections"): picture ideas grouped under a name, e.g. Christmas cookies. One row per idea:
+// Collection, Order, Name, Image (a file in this repository, e.g. images/christmas-cookies/gingerbread.jpg), Text, Link, Recipe (a dish ID).
+function buildCollections(rows) {
+  const out = new Map();
+  rows.map(keyed).forEach((r, i) => {
+    const c = r.collection, name = r.name; if (!c || !name) return;
+    if (!out.has(c)) out.set(c, { name: c, slug: slug(c), items: [] });
+    const o = parseFloat(r.order);
+    out.get(c).items.push({ name, image: r.image || '', text: r.text || '', link: r.link || '', recipe: r.recipe || '', order: isNaN(o) ? 1e6 + i : o });
+  });
+  return [...out.values()].map((c) => ({ ...c, items: c.items.sort((a, b) => a.order - b.order) }));
 }
 // Shopping details on an ingredient row (columns Shop item / Shop qty / Shop unit / Shop section).
 // null = not filled in yet; { none: true } = never bought (e.g. water).
@@ -675,6 +687,37 @@ async function copyIdeas() {
   const now = Date.now(), ch = {};
   for (const [id, x] of list) ch[id] = { ...x, sent: now };
   writeIdeas(ch); toast('Marked as sent');
+}
+// A collection page: a grid of pictures; tap one for its details (Open recipe, View original, Add to Ideas).
+function collectionRecipe(it) { // the full recipe for an idea: its Recipe ID, or a dish whose name contains it
+  if (it.recipe) for (const meal of allMeals()) { const di = meal.dishes.findIndex((d) => d.id === it.recipe); if (di >= 0) return { meal, di }; }
+  const meal = ideaRecipe({ name: it.name }); if (!meal) return null;
+  const n = normName(it.name), di = meal.dishes.findIndex((d) => normName(d.name).includes(n) || n.includes(normName(d.name)));
+  return { meal, di: di < 0 ? 0 : di };
+}
+const inIdeas = (it) => Object.values(state.ideas || {}).some((x) => normName(ideaName(x)) === normName(it.name));
+function renderCollection(sl) {
+  const c = ((state.model && state.model.collections) || []).find((x) => x.slug === sl);
+  if (!c) { if (state.model) location.replace('#/planning'); else view().innerHTML = '<p class="loading">Loading…</p>'; return; }
+  setTitle('Planning', false); setTab('planning');
+  let h = banners() + planningSwitch('c-' + c.slug);
+  h += `<p class="small colintro">${c.items.length} ${c.items.length === 1 ? 'idea' : 'ideas'}. Tap one for details.</p><div class="colgrid">`;
+  h += c.items.map((it, i) => { const rec = collectionRecipe(it);
+    return `<button type="button" class="colcard" data-colitem="${esc(c.slug)}|${i}"><span class="colimg">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy">` : '<i>🍪</i>'}</span>
+      <span class="colbody"><b>${esc(it.name)}</b>${it.text ? `<span class="coltext">${esc(it.text)}</span>` : ''}${rec ? '<em class="coltag">Recipe ✓</em>' : inIdeas(it) ? '<em class="coltag idea">In Ideas</em>' : ''}</span></button>`; }).join('');
+  view().innerHTML = h + '</div>';
+}
+async function collectionItem(sl, i) {
+  const c = ((state.model && state.model.collections) || []).find((x) => x.slug === sl), it = c && c.items[+i]; if (!it) return;
+  const rec = collectionRecipe(it), site = it.link ? (() => { try { return new URL(fixUrl(it.link)).hostname.replace(/^www\./, ''); } catch { return ''; } })() : '';
+  const r = await formDialog(`${it.image ? `<img class="colbig" src="${esc(it.image)}" alt="">` : ''}<p class="picktitle">${esc(it.name)}</p>${it.text ? `<p class="coldesc">${esc(it.text)}</p>` : ''}
+    <div class="picklist">${rec ? '<button class="pickopt" value="recipe"><strong>Open recipe</strong><span class="small">The full recipe, with steps and shopping</span></button>' : ''}
+      ${it.link ? `<a class="pickopt" href="${esc(fixUrl(it.link))}" target="_blank" rel="noopener"><strong>View original</strong><span class="small">${esc(site)}</span></a>` : ''}
+      ${!rec && !inIdeas(it) ? '<button class="pickopt" value="idea"><strong>Add to Ideas</strong><span class="small">So the recipe Claude can write the full recipe</span></button>' : ''}
+      ${!rec && inIdeas(it) ? '<p class="small">Already in your Ideas.</p>' : ''}</div>
+    <div class="row-btns"><button class="btn ghost" value="">Close</button></div>`);
+  if (r.value === 'recipe' && rec) location.hash = `#/meal/${rec.meal.id}${rec.meal.dishes.length > 1 ? '/' + rec.di : ''}`;
+  if (r.value === 'idea') { writeIdeas({ [Date.now().toString(36) + Math.random().toString(36).slice(2, 6)]: { name: it.name, url: it.link ? fixUrl(it.link) : '', email: myEmail(), at: Date.now() } }); toast(`${it.name} added to Ideas`); route(); }
 }
 async function addIdea(name = '', url = '') { // the Add idea dialog (stays near the top: it opens the keyboard)
   const r = await formDialog(`<p class="picktitle">New recipe idea</p>
@@ -1926,7 +1969,7 @@ function banners() {
 function planningSwitch(active) {
   return `<nav class="seg" aria-label="Planning">
     <a href="#/planning" class="${active === 'book' ? 'on' : ''}">Recipe Book</a>
-    <a href="#/ideas" class="${active === 'ideas' ? 'on' : ''}">Ideas</a></nav>`;
+    <a href="#/ideas" class="${active === 'ideas' ? 'on' : ''}">Ideas</a>${((state.model && state.model.collections) || []).map((c) => `<a href="#/collection/${esc(c.slug)}" class="${active === 'c-' + c.slug ? 'on' : ''}">${esc(c.name)}</a>`).join('')}</nav>`;
 }
 // Planned = on the calendar for today or later, or a current meal (Recipes tab) that hasn't been made yet.
 // Used by the Meals list, the Recipe Book's Planned section and the shopping list.
@@ -3272,6 +3315,8 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('[data-guestupdate]')) { checkForUpdates(); return; }
+  const cit = e.target.closest('[data-colitem]');
+  if (cit) { const [a, b] = cit.dataset.colitem.split('|'); collectionItem(a, b); return; }
   const tls = e.target.closest('[data-tlshift]');
   if (tls && !state.guest) { const meal = mealById(tls.dataset.meal); if (meal) { const v = +tls.dataset.tlshift; setFeastShift(meal.id, v ? feastShift(meal) + v : 0); } return; }
   const tlv = e.target.closest('[data-tlview]');
@@ -3577,7 +3622,7 @@ function route() {
   view().style.minHeight = ''; // only the shopping page stretches to fill the screen
   view().classList.toggle('hidesteps', page === 'meal' && ls.get('hide-steps', false)); // "Hide checked" on recipe pages (this phone)
   if (cook && !(page === 'meal' && decodeURIComponent(arg || '') === cook.meal)) { cook = null; renderCook(); }
-  if (!['meal', 'settings', 'ideas'].includes(page) && !filtersReady(page || 'meals')) {
+  if (!['meal', 'settings', 'ideas', 'collection'].includes(page) && !filtersReady(page || 'meals')) {
     if (!gateWaiting) { gateSince = Date.now(); setTimeout(() => { if (gateWaiting) route(); }, 6100); }
     gateWaiting = page || 'meals'; view().innerHTML = '<p class="loading">Loading…</p>'; return;
   }
@@ -3587,6 +3632,7 @@ function route() {
   else if (page === 'calendar') renderCalendar();
   else if (page === 'past' || page === 'planning') renderPast(); // Recipe Book (Planning tab)
   else if (page === 'ideas') renderPlanning();
+  else if (page === 'collection') renderCollection(decodeURIComponent(arg || ''));
   else if (page === 'settings') renderSettings();
   else renderMeals();
   paintPhotos();
