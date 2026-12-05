@@ -329,7 +329,7 @@ def collections_check(wb, names, path, errors, warnings):
             elif os.path.getsize(os.path.join(root, img)) > 400_000:
                 warnings.append(f"{where}: Image {img!r} is {os.path.getsize(os.path.join(root, img)) // 1000} KB; shrink it to about 800 px and under 250 KB so the page loads quickly")
         else:
-            warnings.append(f"{where}: {name!r} has no Image")
+            pass  # optional: the owner can add a photo in the app
         if link and not re.match(r"^https?://", str(link).strip()):
             warnings.append(f"{where}: Link should be a full web address (https://...)")
         if recipe and str(recipe).strip() not in ALL_IDS:

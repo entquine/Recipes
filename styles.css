@@ -1149,3 +1149,9 @@ body.guest #addinline, body.guest .needbtn, body.guest .staplehint, body.guest #
 .coldesc { margin: -4px 0 10px; color: var(--muted); font-size: 14.5px; line-height: 1.4; }
 a.pickopt { text-decoration: none; color: inherit; }
 nav.seg[aria-label="Planning"] a { flex: 1 1 auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.colimg { position: relative; }
+.colphoto { position: absolute; inset: 0; }
+.colphoto img, .colbigslot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.colbigslot { width: 100%; aspect-ratio: 1 / 1; max-height: 42vh; border-radius: 12px; overflow: hidden; margin: 0 0 10px; }
+.colphotobtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.colphotobtns .photobtn[hidden] { display: none; }

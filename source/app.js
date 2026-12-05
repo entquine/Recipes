@@ -705,6 +705,7 @@ function collectionRecipe(it) { // the full recipe for an idea: its Recipe ID, o
   const n = normName(it.name), di = meal.dishes.findIndex((d) => normName(d.name).includes(n) || n.includes(normName(d.name)));
   return { meal, di: di < 0 ? 0 : di };
 }
+const colPhotoKey = (c, it) => `c-${c.slug}-${slug(it.name)}`; // an idea without a picture in the repository can have one added in the app (Firestore photos/<key>)
 const inIdeas = (it) => Object.values(state.ideas || {}).some((x) => normName(ideaName(x)) === normName(it.name));
 function renderCollection(sl) {
   const c = ((state.model && state.model.collections) || []).find((x) => x.slug === sl);
@@ -713,19 +714,25 @@ function renderCollection(sl) {
   let h = banners() + planningSwitch('c-' + c.slug);
   h += `<p class="small colintro">${c.items.length} ${c.items.length === 1 ? 'idea' : 'ideas'}. Tap one for details.</p><div class="colgrid">`;
   h += c.items.map((it, i) => { const rec = collectionRecipe(it);
-    return `<button type="button" class="colcard" data-colitem="${esc(c.slug)}|${i}"><span class="colimg">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy">` : '<i>🍪</i>'}</span>
+    return `<button type="button" class="colcard" data-colitem="${esc(c.slug)}|${i}"><span class="colimg">${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy">` : `<i>🍪</i><span class="colphoto" data-photo="${esc(colPhotoKey(c, it))}" data-name="${esc(it.name)}" hidden></span>`}</span>
       <span class="colbody"><b>${esc(it.name)}</b>${it.text ? `<span class="coltext">${esc(it.text)}</span>` : ''}${rec ? '<em class="coltag">Recipe ✓</em>' : inIdeas(it) ? '<em class="coltag idea">In Ideas</em>' : ''}</span></button>`; }).join('');
   view().innerHTML = h + '</div>';
+  paintPhotos();
 }
 async function collectionItem(sl, i) {
   const c = ((state.model && state.model.collections) || []).find((x) => x.slug === sl), it = c && c.items[+i]; if (!it) return;
   const rec = collectionRecipe(it), site = it.link ? (() => { try { return new URL(fixUrl(it.link)).hostname.replace(/^www\./, ''); } catch { return ''; } })() : '';
-  const r = await formDialog(`${it.image ? `<img class="colbig" src="${esc(it.image)}" alt="">` : ''}<p class="picktitle">${esc(it.name)}</p>${it.text ? `<p class="coldesc">${esc(it.text)}</p>` : ''}
+  const pk = colPhotoKey(c, it);
+  const photoHtml = it.image ? `<img class="colbig" src="${esc(it.image)}" alt="">`
+    : `<div class="colbigslot" data-photo="${esc(pk)}" data-name="${esc(it.name)}" hidden></div><div class="colphotobtns"><button type="button" class="photobtn" data-addphoto="${esc(pk)}" hidden>${ICONS.camera} Add photo</button><button type="button" class="photobtn" data-hasphoto="${esc(pk)}" data-replacephoto="${esc(pk)}" hidden>Replace photo</button><button type="button" class="photobtn" data-hasphoto="${esc(pk)}" data-removephoto="${esc(pk)}" data-name="${esc(it.name)}" hidden>Remove</button></div>`;
+  setTimeout(paintPhotos, 0);
+  const r = await formDialog(`${photoHtml}<p class="picktitle">${esc(it.name)}</p>${it.text ? `<p class="coldesc">${esc(it.text)}</p>` : ''}
     <div class="picklist">${rec ? '<button class="pickopt" value="recipe"><strong>Open recipe</strong><span class="small">The full recipe, with steps and shopping</span></button>' : ''}
       ${it.link ? `<a class="pickopt" href="${esc(fixUrl(it.link))}" target="_blank" rel="noopener"><strong>View original</strong><span class="small">${esc(site)}</span></a>` : ''}
       ${!rec && !inIdeas(it) ? '<button class="pickopt" value="idea"><strong>Add to Ideas</strong><span class="small">So the recipe Claude can write the full recipe</span></button>' : ''}
       ${!rec && inIdeas(it) ? '<p class="small">Already in your Ideas.</p>' : ''}</div>
     <div class="row-btns"><button class="btn ghost" value="">Close</button></div>`);
+  if (/^#\/collection\//.test(location.hash)) route(); // a photo added or removed in the dialog shows on the card
   if (r.value === 'recipe' && rec) location.hash = `#/meal/${rec.meal.id}${rec.meal.dishes.length > 1 ? '/' + rec.di : ''}`;
   if (r.value === 'idea') { writeIdeas({ [Date.now().toString(36) + Math.random().toString(36).slice(2, 6)]: { name: it.name, url: it.link ? fixUrl(it.link) : '', email: myEmail(), at: Date.now() } }); toast(`${it.name} added to Ideas`); route(); }
 }
