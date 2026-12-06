@@ -1156,3 +1156,7 @@ nav.seg[aria-label="Planning"] a { flex: 1 1 auto; white-space: nowrap; padding-
 .colphotobtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .colphotobtns .photobtn[hidden] { display: none; }
 .colimg img.colpic { position: absolute; inset: 0; }
+.colnope { margin-top: 16px; }
+.colnope .colgrid { margin-top: 10px; }
+.colnope .colcard { opacity: .6; }
+.colno { color: var(--danger); }
