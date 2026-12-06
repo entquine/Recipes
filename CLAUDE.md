@@ -65,7 +65,7 @@ Same columns as **Recipes**, but each entry is a **single dish**: one Main, one 
 - The leading number in a Meal name only orders the **Current** list. A dish added straight to Archive doesn't need a number.
 - Nothing is archived automatically. Only archive when the owner asks.
 
-**Step timers:** a step whose text has a duration (e.g. "Roast 20-25 minutes", "Simmer 1 hour") gets a timer button in the app, using the first number. Write durations as digits with "minutes"/"hours" when a step involves waiting. Give every such step a short **Timer** name (what's happening, not the step number), e.g. `Cook cutlets`, `Rest steak`, `Simmer sauce`. Without one, the timer is called "<dish>: step N".
+**Step timers:** a step whose text has a duration (e.g. "Roast 20-25 minutes", "Simmer 1 hour") gets a timer button in the app, using the first number. Write durations as digits with "minutes"/"hours" when a step involves waiting. Give every such step a short **Timer** name (what's happening, not the step number), e.g. `Cook cutlets`, `Rest steak`, `Simmer sauce`. Without one, the timer is called "<dish>: step N". The app gives a timer button to **any** step whose text has a duration, so a step that only refers back to another step's time must not repeat the number (write "When the potatoes' first roast is done", not "When the potatoes have had their 20-25 minutes").
 
 ### Big meals (Thanksgiving): Sections `Clock` and `Uses`
 For a big meal with many dishes and a timed day (Thanksgiving), two optional kinds of rows on the **Main**'s rows turn on the app's **Timeline** and **Oven, stove & grill** cards:
