@@ -1166,3 +1166,11 @@ nav.seg[aria-label="Planning"] a { flex: 1 1 auto; white-space: nowrap; padding-
 .coltag.good { background: var(--c1); color: #fff; }
 .colmarks { display: flex; gap: 8px; margin: 6px 0 2px; }
 .colmarks .btn { flex: 1; }
+/* Sounds good / No thanks right on each card */
+.colcard { position: relative; }
+.colacts { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.colact { width: 38px; height: 38px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.92); color: #4a4038; box-shadow: 0 1px 4px rgba(0,0,0,.25); cursor: pointer; padding: 0; }
+.colact .ic { width: 20px; height: 20px; }
+.colact.yes.on { background: var(--c1); color: #fff; }
+.colact.no.on { background: var(--danger); color: #fff; }
+.colyes .ic { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }

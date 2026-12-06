@@ -88,6 +88,8 @@ const ICONS = {
   bell: IC('M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 21h4'),
   note: IC('M6 3.5h8.5L19 8v12.5H6zM14 3.5V8h5M9 12h7M9 16h5'),
   list: IC('M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5v.01M4.5 12v.01M4.5 17.5v.01'),
+  thumb: IC('M4 10.5h3v9H4zM7 10.5l3.4-6c.4-.7 1.3-1 2-.6s1 1.2.8 2l-.9 3.4h5.3c1.2 0 2 1.1 1.8 2.2l-1.2 6.3c-.2 1-1 1.7-2 1.7H7'),
+  nope: IC('M7 7l10 10M17 7 7 17'),
 };
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -735,8 +737,10 @@ function renderCollection(sl) {
   if (good.length) h += `<p class="section-label colhead">Sounds good (${good.length})</p><div class="colgrid colgood">${good.map((x) => card(x)).join('')}</div>${keep.length ? '<p class="section-label colhead">The rest</p>' : ''}`;
   h += '<div class="colgrid">';
   function card([it, i]) { const rec = collectionRecipe(it);
-    return `<button type="button" class="colcard" data-colitem="${esc(c.slug)}|${i}"><span class="colimg"><i>🍪</i>${it.image ? `<img class="colpic" src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="colphoto" data-photo="${esc(colPhotoKey(c, it))}" data-name="${esc(it.name)}" hidden></span>`}</span>
-      <span class="colbody"><b>${esc(it.name)}</b>${it.text ? `<span class="coltext">${esc(it.text)}</span>` : ''}${rec ? '<em class="coltag">Recipe ✓</em>' : inIdeas(it) ? '<em class="coltag idea">In Ideas</em>' : ''}${soundsGood(colPhotoKey(c, it)) ? '<em class="coltag good">Sounds good</em>' : ''}</span></button>`; }
+    const mark = colMark(colPhotoKey(c, it)), ref = `${esc(c.slug)}|${i}`;
+    return `<div class="colcard" role="button" tabindex="0" data-colitem="${ref}"><span class="colimg"><i>🍪</i>${it.image ? `<img class="colpic" src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="colphoto" data-photo="${esc(colPhotoKey(c, it))}" data-name="${esc(it.name)}" hidden></span>`}</span>
+      <span class="colbody"><b>${esc(it.name)}</b>${it.text ? `<span class="coltext">${esc(it.text)}</span>` : ''}${rec ? '<em class="coltag">Recipe ✓</em>' : inIdeas(it) ? '<em class="coltag idea">In Ideas</em>' : ''}${mark === 'yes' ? '<em class="coltag good">Sounds good</em>' : ''}</span>
+      <span class="colacts"><button type="button" class="colact yes${mark === 'yes' ? ' on' : ''}" data-colmark="${ref}|yes" aria-label="Sounds good" aria-pressed="${mark === 'yes'}">${ICONS.thumb}</button><button type="button" class="colact no${mark === 'no' ? ' on' : ''}" data-colmark="${ref}|no" aria-label="No thanks" aria-pressed="${mark === 'no'}">${ICONS.nope}</button></span></div>`; }
   h += keep.map(card).join('') + '</div>';
   if (nope.length) h += `<details class="card colnope"${colNopeOpen ? ' open' : ''}><summary class="section-label">No thanks (${nope.length})</summary><div class="colgrid">${nope.map(card).join('')}</div></details>`;
   view().innerHTML = h;
@@ -754,7 +758,7 @@ async function collectionItem(sl, i) {
       ${it.link ? `<a class="pickopt" href="${esc(fixUrl(it.link))}" target="_blank" rel="noopener"><strong>View original</strong><span class="small">${esc(site)}</span></a>` : ''}
       ${!rec && !inIdeas(it) ? '<button class="pickopt" value="idea"><strong>Add to Ideas</strong><span class="small">So the recipe Claude can write the full recipe</span></button>' : ''}
       ${!rec && inIdeas(it) ? '<p class="small">Already in your Ideas.</p>' : ''}</div>
-    <div class="colmarks">${colMark(pk) === 'yes' ? '<button class="btn ghost" value="unmark">Not sure any more</button>' : '<button class="btn colyes" value="yes">👍 Sounds good</button>'}${colMark(pk) === 'no' ? '<button class="btn ghost" value="unmark">Bring it back</button>' : '<button class="btn ghost colno" value="nothanks">No thanks</button>'}</div>
+    <div class="colmarks">${colMark(pk) === 'yes' ? '<button class="btn ghost" value="unmark">Not sure any more</button>' : `<button class="btn colyes" value="yes">${ICONS.thumb} Sounds good</button>`}${colMark(pk) === 'no' ? '<button class="btn ghost" value="unmark">Bring it back</button>' : '<button class="btn ghost colno" value="nothanks">No thanks</button>'}</div>
     <div class="row-btns"><button class="btn ghost" value="">Close</button></div>`);
   const before = colMark(pk);
   if (r.value === 'yes') { setColMark(pk, 'yes'); undoToast(`${it.name}: sounds good`, () => setColMark(pk, before)); return; }
@@ -3364,6 +3368,12 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('[data-guestupdate]')) { checkForUpdates(); return; }
+  const cmk = e.target.closest('[data-colmark]');
+  if (cmk) { // the 👍 / ✕ on a card: tap again to undo
+    const [sl, i, m] = cmk.dataset.colmark.split('|'), c = ((state.model && state.model.collections) || []).find((x) => x.slug === sl), it = c && c.items[+i]; if (!it) return;
+    const key = colPhotoKey(c, it), before = colMark(key), next = before === m ? null : m; setColMark(key, next);
+    if (next) undoToast(`${it.name}: ${next === 'yes' ? 'sounds good' : 'no thanks'}`, () => setColMark(key, before)); return;
+  }
   const cit = e.target.closest('[data-colitem]');
   if (cit) { const [a, b] = cit.dataset.colitem.split('|'); collectionItem(a, b); return; }
   const tls = e.target.closest('[data-tlshift]');

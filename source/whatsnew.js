@@ -1,6 +1,7 @@
 // What's new, shown folded in Settings. Newest first. Small tweaks are folded into a nearby entry.
 // Add an entry for each version you push (plain language, a line or two per change).
 export const WHATS_NEW = [
+  ['146', ['Christmas cookies: 👍 Sounds good and ✕ No thanks buttons right on each picture (tap again to undo), and photos for all 40 cookies.']],
   ['144', ['Christmas cookies: tap one and choose No thanks to set it aside (for both of you). They move to a folded No thanks list at the bottom; Bring it back any time.', 'Or choose 👍 Sounds good: those move to a Sounds good section at the top.']],
   ['143', ['Calendar: a day can have more than one dessert. Tap ＋ on a day that already has one and choose Another dessert. Each shows on the calendar, on the Meals page and on the shopping list.']],
   ['142', ['Christmas cookies: every idea shows the photo from its recipe page.']],
