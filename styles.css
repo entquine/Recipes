@@ -1160,3 +1160,9 @@ nav.seg[aria-label="Planning"] a { flex: 1 1 auto; white-space: nowrap; padding-
 .colnope .colgrid { margin-top: 10px; }
 .colnope .colcard { opacity: .6; }
 .colno { color: var(--danger); }
+.colhead { margin: 6px 2px 8px; }
+.colgood { margin-bottom: 14px; }
+.colgood .colcard { border-color: var(--c1); box-shadow: 0 0 0 1.5px var(--c1); }
+.coltag.good { background: var(--c1); color: #fff; }
+.colmarks { display: flex; gap: 8px; margin: 6px 0 2px; }
+.colmarks .btn { flex: 1; }

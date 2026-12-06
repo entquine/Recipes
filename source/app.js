@@ -472,8 +472,8 @@ function startFirestore() {
     boughtFeast = { ...((snap.exists() && snap.data().b) || {}) }; feastShopLoaded = true; mergeBought(); renderExtras();
   }), () => {});
   unsubIdeas = onSnapshot(doc(db, 'ideas', 'list'), { includeMetadataChanges: true }, safely('ideas', (snap) => {
-    state.ideas = { ...((snap.exists() && snap.data().i) || {}) }; state.noThanks = { ...((snap.exists() && snap.data().nx) || {}) }; syncLoaded('ideas', snap);
-    if (changed('ideas', [state.ideas, state.noThanks]) && /^#\/(ideas|collection)/.test(location.hash)) route();
+    state.ideas = { ...((snap.exists() && snap.data().i) || {}) }; state.noThanks = { ...((snap.exists() && snap.data().nx) || {}) }; state.soundsGood = { ...((snap.exists() && snap.data().ys) || {}) }; syncLoaded('ideas', snap);
+    if (changed('ideas', [state.ideas, state.noThanks, state.soundsGood]) && /^#\/(ideas|collection)/.test(location.hash)) route();
   }), (err) => listenerFailed('ideas', err));
   unsubThumbs = onSnapshot(doc(db, 'photos', '_thumbs'), { includeMetadataChanges: true }, safely('photos', (snap) => {
     state.thumbs = { ...((snap.exists() && snap.data().t) || {}) }; if (!snap.metadata.fromCache) thumbsLoaded = true;
@@ -707,13 +707,20 @@ function collectionRecipe(it) { // the full recipe for an idea: its Recipe ID, o
 }
 const colPhotoKey = (c, it) => `c-${c.slug}-${slug(it.name)}`; // an idea without a picture in the repository can have one added in the app (Firestore photos/<key>)
 // "No thanks" on a collection idea: shared (ideas/list nx: key -> { email, at }), shown in a folded list at the bottom.
+// "Sounds good" (ideas/list ys) goes to the top; "No thanks" (nx) to a folded list. One or the other, or neither.
 const noThanks = (key) => !!(state.noThanks || {})[key];
-function setNoThanks(key, on) {
-  state.noThanks = state.noThanks || {}; if (on) state.noThanks[key] = { email: myEmail(), at: Date.now() }; else delete state.noThanks[key];
+const soundsGood = (key) => !!(state.soundsGood || {})[key];
+function setColMark(key, mark) { // 'yes', 'no' or null
+  state.noThanks = state.noThanks || {}; state.soundsGood = state.soundsGood || {};
+  const v = { email: myEmail(), at: Date.now() };
+  if (mark === 'no') state.noThanks[key] = v; else delete state.noThanks[key];
+  if (mark === 'yes') state.soundsGood[key] = v; else delete state.soundsGood[key];
   route();
-  if (!state.firebase) { ls.set('local-nothanks', state.noThanks); return; }
-  setDoc(doc(state.firebase.db, 'ideas', 'list'), { nx: { [key]: on ? state.noThanks[key] : deleteField() } }, { merge: true }).catch((e) => toast('Could not save: ' + (e.code || e.message)));
+  if (!state.firebase) { ls.set('local-nothanks', state.noThanks); ls.set('local-soundsgood', state.soundsGood); return; }
+  setDoc(doc(state.firebase.db, 'ideas', 'list'), { nx: { [key]: mark === 'no' ? v : deleteField() }, ys: { [key]: mark === 'yes' ? v : deleteField() } }, { merge: true }).catch((e) => toast('Could not save: ' + (e.code || e.message)));
 }
+const colMark = (key) => (soundsGood(key) ? 'yes' : noThanks(key) ? 'no' : null);
+const setNoThanks = (key, on) => setColMark(key, on ? 'no' : null);
 const inIdeas = (it) => Object.values(state.ideas || {}).some((x) => normName(ideaName(x)) === normName(it.name));
 let colNopeOpen = false;
 document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('colnope')) colNopeOpen = e.target.open; }, true);
@@ -722,11 +729,14 @@ function renderCollection(sl) {
   if (!c) { if (state.model) location.replace('#/planning'); else view().innerHTML = '<p class="loading">Loading…</p>'; return; }
   setTitle('Planning', false); setTab('planning');
   let h = banners() + planningSwitch('c-' + c.slug);
-  const keep = c.items.map((it, i) => [it, i]).filter(([it]) => !noThanks(colPhotoKey(c, it))), nope = c.items.map((it, i) => [it, i]).filter(([it]) => noThanks(colPhotoKey(c, it)));
-  h += `<p class="small colintro">${keep.length} ${keep.length === 1 ? 'idea' : 'ideas'}. Tap one for details${nope.length ? '' : ', or to say No thanks'}.</p><div class="colgrid">`;
-  const card = ([it, i]) => { const rec = collectionRecipe(it);
+  const all = c.items.map((it, i) => [it, i]), mk = ([it]) => colMark(colPhotoKey(c, it));
+  const good = all.filter((x) => mk(x) === 'yes'), keep = all.filter((x) => !mk(x)), nope = all.filter((x) => mk(x) === 'no');
+  h += `<p class="small colintro">${good.length + keep.length} ${good.length + keep.length === 1 ? 'idea' : 'ideas'}. Tap one for details, Sounds good or No thanks.</p>`;
+  if (good.length) h += `<p class="section-label colhead">Sounds good (${good.length})</p><div class="colgrid colgood">${good.map((x) => card(x)).join('')}</div>${keep.length ? '<p class="section-label colhead">The rest</p>' : ''}`;
+  h += '<div class="colgrid">';
+  function card([it, i]) { const rec = collectionRecipe(it);
     return `<button type="button" class="colcard" data-colitem="${esc(c.slug)}|${i}"><span class="colimg"><i>🍪</i>${it.image ? `<img class="colpic" src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="colphoto" data-photo="${esc(colPhotoKey(c, it))}" data-name="${esc(it.name)}" hidden></span>`}</span>
-      <span class="colbody"><b>${esc(it.name)}</b>${it.text ? `<span class="coltext">${esc(it.text)}</span>` : ''}${rec ? '<em class="coltag">Recipe ✓</em>' : inIdeas(it) ? '<em class="coltag idea">In Ideas</em>' : ''}</span></button>`; };
+      <span class="colbody"><b>${esc(it.name)}</b>${it.text ? `<span class="coltext">${esc(it.text)}</span>` : ''}${rec ? '<em class="coltag">Recipe ✓</em>' : inIdeas(it) ? '<em class="coltag idea">In Ideas</em>' : ''}${soundsGood(colPhotoKey(c, it)) ? '<em class="coltag good">Sounds good</em>' : ''}</span></button>`; }
   h += keep.map(card).join('') + '</div>';
   if (nope.length) h += `<details class="card colnope"${colNopeOpen ? ' open' : ''}><summary class="section-label">No thanks (${nope.length})</summary><div class="colgrid">${nope.map(card).join('')}</div></details>`;
   view().innerHTML = h;
@@ -744,9 +754,12 @@ async function collectionItem(sl, i) {
       ${it.link ? `<a class="pickopt" href="${esc(fixUrl(it.link))}" target="_blank" rel="noopener"><strong>View original</strong><span class="small">${esc(site)}</span></a>` : ''}
       ${!rec && !inIdeas(it) ? '<button class="pickopt" value="idea"><strong>Add to Ideas</strong><span class="small">So the recipe Claude can write the full recipe</span></button>' : ''}
       ${!rec && inIdeas(it) ? '<p class="small">Already in your Ideas.</p>' : ''}</div>
-    <div class="row-btns">${noThanks(pk) ? '<button class="btn ghost" value="back">Bring it back</button>' : '<button class="btn ghost colno" value="nothanks">No thanks</button>'}<button class="btn ghost" value="">Close</button></div>`);
-  if (r.value === 'nothanks') { setNoThanks(pk, true); undoToast(`${it.name}: no thanks`, () => setNoThanks(pk, false)); return; }
-  if (r.value === 'back') { setNoThanks(pk, false); toast(`${it.name} is back`); return; }
+    <div class="colmarks">${colMark(pk) === 'yes' ? '<button class="btn ghost" value="unmark">Not sure any more</button>' : '<button class="btn colyes" value="yes">👍 Sounds good</button>'}${colMark(pk) === 'no' ? '<button class="btn ghost" value="unmark">Bring it back</button>' : '<button class="btn ghost colno" value="nothanks">No thanks</button>'}</div>
+    <div class="row-btns"><button class="btn ghost" value="">Close</button></div>`);
+  const before = colMark(pk);
+  if (r.value === 'yes') { setColMark(pk, 'yes'); undoToast(`${it.name}: sounds good`, () => setColMark(pk, before)); return; }
+  if (r.value === 'nothanks') { setColMark(pk, 'no'); undoToast(`${it.name}: no thanks`, () => setColMark(pk, before)); return; }
+  if (r.value === 'unmark') { setColMark(pk, null); toast(before === 'no' ? `${it.name} is back` : `${it.name}: not sure any more`); return; }
   if (/^#\/collection\//.test(location.hash)) route(); // a photo added or removed in the dialog shows on the card
   if (r.value === 'recipe' && rec) location.hash = `#/meal/${rec.meal.id}${rec.meal.dishes.length > 1 ? '/' + rec.di : ''}`;
   if (r.value === 'idea') { writeIdeas({ [Date.now().toString(36) + Math.random().toString(36).slice(2, 6)]: { name: it.name, url: it.link ? fixUrl(it.link) : '', email: myEmail(), at: Date.now() } }); toast(`${it.name} added to Ideas`); route(); }
@@ -3701,7 +3714,7 @@ function start() {
       state.user = user; state.authReady = true; state.dbError = '';
       if (user) startFirestore(); else { // signed out: forget everything shared, so the next account (e.g. a guest) starts clean
         stopFirestore(); state.guest = undefined; document.body.classList.remove('guest'); for (const k in syncInfo) delete syncInfo[k]; gateSince = 0;
-        Object.assign(state, { ticks: {}, notes: {}, extras: {}, plan: {}, planX: {}, planDone: {}, ratings: {}, bought: {}, amtOver: {}, need: {}, store: {}, check: {}, dc: {}, staples: {}, ideas: {}, noThanks: {}, nextTime: {}, madeAdjust: {}, retired: {}, madeOff: {}, feastShift: {}, spots: [] });
+        Object.assign(state, { ticks: {}, notes: {}, extras: {}, plan: {}, planX: {}, planDone: {}, ratings: {}, bought: {}, amtOver: {}, need: {}, store: {}, check: {}, dc: {}, staples: {}, ideas: {}, noThanks: {}, soundsGood: {}, nextTime: {}, madeAdjust: {}, retired: {}, madeOff: {}, feastShift: {}, spots: [] });
       }
       updateSync(true); route();
     });
@@ -3716,7 +3729,7 @@ function start() {
     state.session = ls.get('local-session', { dinner: {}, timers: {} });
     state.staples = ls.get('local-staples', {});
     state.bought = ls.get('local-bought', {}); state.amtOver = ls.get('local-amt', {}); state.scale = ls.get('local-scale', {}); state.shopOrder = ls.get('local-shoporder', []); state.need = ls.get('local-need', {}); state.store = ls.get('local-store', {}); state.dc = ls.get('local-dc', {}); state.check = ls.get('local-check', {});
-    state.ideas = ls.get('local-ideas', {}); state.noThanks = ls.get('local-nothanks', {});
+    state.ideas = ls.get('local-ideas', {}); state.noThanks = ls.get('local-nothanks', {}); state.soundsGood = ls.get('local-soundsgood', {});
     state.nextTime = ls.get('local-nexttime', {});
     state.madeAdjust = ls.get('local-adjust', {}); state.retired = ls.get('local-retired', {}); state.madeOff = ls.get('local-madeoff', {});
     state.photos = ls.get('local-photos', {});
