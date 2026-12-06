@@ -2195,7 +2195,7 @@ function mealCardHtml(meal, tonight, label = 'Tonight') { // tonight: today's hi
   const sides = isFeast(meal) ? `${meal.dishes.length} dishes` : meal.sides.map((d) => esc(d.name)).join(' &amp; ');
   const time = meal.planTotal ? esc(meal.planTotal.split(/[.,;(]/)[0].trim().replace(/\s+on \w+day$/i, '')) : meal.totalMin != null ? `≈ ${fmtDuration(meal.totalMin)}` : '';
   const timeAndProgress = `${time ? `<span class="time">${ICONS.timer} ${time}</span>` : ''}${progressHtml(meal.id, meal.keys)}`;
-  return `<a class="card meal-card${tonight ? ' tonight-card' : ri.done ? ' rated' : ''}" href="#/meal/${meal.id}">
+  return `<a class="card meal-card${tonight ? ' tonight-card' : ri.done && !(meal.main && meal.main.again) ? ' rated' : ''}" href="#/meal/${meal.id}">
       <div class="eyebrow">${tonight ? `<span class="tonight-label">${esc(label)}</span>` : `${isFeast(meal) ? '' : esc(meal.title)}${plannedChip(meal)}`}</div>
       ${(() => { const th = state.thumbs[dishKey(meal.main)]; return th ? `<div class="mc-titlerow"><h2>${esc(dinnerName(meal))}</h2><img class="mc-thumb" src="${th}" alt=""></div>` : `<h2>${esc(dinnerName(meal))}</h2>`; })()}
       ${sides ? `<p class="sides">${isFeast(meal) ? '' : 'with '}${sides}</p>` : ''}
