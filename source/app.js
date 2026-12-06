@@ -1132,7 +1132,10 @@ const planKey = (v) => { const meal = mealByName(v); return meal ? meal.rid : v;
 const mealById = (id) => allMeals().find((x) => x.id === id) || null;
 // A day holds dinner (state.plan, as always) plus optional breakfast, lunch and dessert (state.planX).
 const SLOTS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['dessert', 'Dessert']];
-const slotName = (slot) => (SLOTS.find((x) => x[0] === slot) || [, 'Dinner'])[1];
+const slotName = (slot) => (/^dessert\d+$/.test(slot) ? 'Dessert' : (SLOTS.find((x) => x[0] === slot) || [, 'Dinner'])[1]);
+// A day can have several desserts: the first is 'dessert', more are 'dessert2', 'dessert3' … (shown after it).
+const daySlots = (day) => { const more = Object.keys(state.planX[day] || {}).filter((k) => /^dessert\d+$/.test(k) && state.planX[day][k]).sort((a, b) => parseInt(a.slice(7), 10) - parseInt(b.slice(7), 10)); return [...SLOTS, ...more.map((k) => [k, 'Dessert'])]; };
+const nextDessertSlot = (day) => { const x = state.planX[day] || {}; if (!x.dessert) return 'dessert'; let i = 2; while (x['dessert' + i]) i++; return 'dessert' + i; };
 const slotValue = (day, slot) => (slot === 'dinner' ? state.plan[day] : (state.planX[day] || {})[slot]);
 function planList() { // every planned thing: [day, value, slot]
   const out = Object.entries(state.plan).map(([k, v]) => [k, v, 'dinner']);
@@ -2216,7 +2219,7 @@ function renderMeals() {
   h += ratePromptHtml();
   // Everything planned for today gets a highlighted card at the top (and isn't repeated below).
   // Just one thing: "Tonight" for dinner, "For lunch" etc. Several: a "Today" heading and each card says which meal.
-  const todayK = dayKey(new Date()), todays = SLOTS.map(([sl, name]) => [sl, name, slotValue(todayK, sl)]).filter((x) => x[2]);
+  const todayK = dayKey(new Date()), todays = daySlots(todayK).map(([sl, name]) => [sl, name, slotValue(todayK, sl)]).filter((x) => x[2]);
   const one = todays.length === 1;
   // Several: one "Today" section around them all, each with a Done button; finished ones go to the bottom, greyed.
   const fin = { ...(state.planDone[todayK] || {}) };
@@ -2863,7 +2866,7 @@ function renderCalendar() {
     const d = new Date(start); d.setDate(d.getDate() + i);
     const k = dayKey(d), custom = customText(state.plan[k]), name = custom ? '' : state.plan[k], meal = name ? mealByName(name) : null;
     const past = k < today;
-    const extras = SLOTS.filter(([sl]) => sl !== 'dinner' && slotValue(k, sl)).map(([sl, label]) => { const v = slotValue(k, sl), mm = mealByName(v);
+    const extras = daySlots(k).filter(([sl]) => sl !== 'dinner' && slotValue(k, sl)).map(([sl, label]) => { const v = slotValue(k, sl), mm = mealByName(v);
       return `<span class="xslot${(state.planDone[k] || {})[sl] ? ' isdone' : ''}" role="button" tabindex="0" data-slotpick="${k}|${sl}"><b>${label}</b> ${esc(customText(v) || (mm ? dinnerName(mm).replace(/\s+with\s+.*$/i, '') : 'No longer in the recipes'))}</span>`; }).join('');
     h += `<li class="day${k === today ? ' today' : ''}${past ? ' past' : ''}${state.plan[k] || extras ? '' : ' noplan'}">
       <div class="date"><span>${esc(fmtDay(d, { weekday: 'short' }))}</span><b>${d.getDate()}</b>${state.plan[k] || extras ? `<button class="addslot" data-addslot="${k}" aria-label="Add breakfast, lunch or dessert">＋</button>` : ''}</div>
@@ -2911,8 +2914,9 @@ async function rateDialog(meal) {
 }
 async function pickSlot(day) { // the + on a calendar day: which meal?
   const r = await formDialog(`<p class="picktitle">${esc(fmtDay(keyToDate(day), { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
-    <div class="picklist">${SLOTS.map(([sl, label]) => { const v = slotValue(day, sl), mm = mealByName(v);
-      return `<button class="pickopt" value="${sl}"><strong>${label}</strong>${v ? `<span class="small">${esc(customText(v) || (mm ? dinnerName(mm) : ''))}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="picklist">${daySlots(day).map(([sl, label]) => { const v = slotValue(day, sl), mm = mealByName(v);
+      return `<button class="pickopt" value="${sl}"><strong>${label}</strong>${v ? `<span class="small">${esc(customText(v) || (mm ? dinnerName(mm) : ''))}</span>` : ''}</button>`; }).join('')}
+      ${slotValue(day, 'dessert') ? `<button class="pickopt" value="${nextDessertSlot(day)}"><strong>＋ Another dessert</strong><span class="small">Bake more than one that day</span></button>` : ''}</div>
     <div class="row-btns"><button class="btn ghost" value="">Cancel</button></div>`);
   if (r.value) pickMeal(day, r.value);
 }
@@ -2962,7 +2966,7 @@ async function pickMeal(day, slot = 'dinner') {
     dlg.addEventListener('click', (e) => { if (e.target !== dlg) return; const r = dlg.getBoundingClientRect(); // a tap outside = Cancel
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { dlg.returnValue = ''; dlg.close(); } }); }
   // Dinner: a few suggestions first. Breakfast / dessert: every breakfast / dessert first. Otherwise those kinds go last.
-  const want = slot === 'breakfast' ? 'Breakfast' : slot === 'dessert' ? 'Dessert' : null;
+  const want = slot === 'breakfast' ? 'Breakfast' : /^dessert/.test(slot) ? 'Dessert' : null;
   const top = slot === 'dinner' ? suggestions(day) : want ? allMeals().filter((x) => x.kind === want) : [];
   const topLabel = slot === 'dinner' ? 'Suggested' : want === 'Breakfast' ? 'Breakfasts' : 'Desserts';
   const sgIds = new Set(top.map((x) => x.rid)), many = m.meals.length + (m.past || []).length > 8;
