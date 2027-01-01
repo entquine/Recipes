@@ -1,6 +1,7 @@
 // What's new, shown folded in Settings. Newest first. Small tweaks are folded into a nearby entry.
 // Add an entry for each version you push (plain language, a line or two per change).
 export const WHATS_NEW = [
+  ['149', ['Recipe Book: the ⋯ menu has Add to calendar. Desserts and breakfasts go in their own spot on the day (a dessert is added alongside any already planned).']],
   ['148', ['Christmas cookies are put away for now (the tab is hidden; your picks are kept for next time).']],
   ['147', ['Meals: a recipe brought back to make again (the quesadillas) is no longer crossed out because you both rated it last time. Its stars still show.']],
   ['146', ['Christmas cookies: 👍 Sounds good and ✕ No thanks buttons right on each picture (tap again to undo), and photos for all 40 cookies.']],

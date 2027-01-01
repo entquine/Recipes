@@ -1645,6 +1645,7 @@ async function madeMenu(meal, dish) { // press and hold a Recipe Book line: time
   const before = rateable ? ratingInfo(meal.name).mine : 0;
   let n = madeCount(meal, dish), stars = before;
   const dlg = formDialog(`<p class="picktitle">${esc(dish.name)}</p>
+    <button class="btn calbtn" value="cal">${ICONS.cal} Add to calendar</button>
     <p class="small menulabel">Times made</p>
     <div class="stepper"><button type="button" class="btn ghost" data-step="-1" aria-label="One less">−</button><output id="madeval">${n}</output><button type="button" class="btn ghost" data-step="1" aria-label="One more">+</button></div>
     <p class="small menulabel">Photo</p>
@@ -1662,6 +1663,7 @@ async function madeMenu(meal, dish) { // press and hold a Recipe Book line: time
   f.querySelectorAll('[data-menustar]').forEach((b) => b.addEventListener('click', () => { const k = +b.dataset.menustar; stars = stars === k ? 0 : k; paint(); }));
   f.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { n = Math.max(0, Math.min(999, n + Number(b.dataset.step))); $('#madeval').textContent = n; }));
   const r = await dlg;
+  if (r.value === 'cal') { pickDayFor(meal, dish.type === 'Dessert' ? 'dessert' : dish.type === 'Breakfast' ? 'breakfast' : 'dinner'); return; }
   if (r.value === 'madeit') { madeItFor(meal); return; }
   if (r.value === 'retire') { setRetired(id, true); undoToast(`${dish.name} retired`, () => setRetired(id, false)); return; }
   if (r.value === 'unretire') { setRetired(id, false); toast(`${dish.name} is back`); return; }
@@ -2229,18 +2231,19 @@ function ratePromptHtml() {
   return '';
 }
 // "Pick a day" on a planned meal with no calendar day yet: the next two weeks, one tap to plan it.
-async function pickDayFor(meal) {
+async function pickDayFor(meal, kind = 'dinner') { // kind: dinner, breakfast or dessert (a day can hold several desserts)
   const today = new Date(), days = [];
   for (let i = 0; i < 14; i++) { const d = new Date(today); d.setDate(d.getDate() + i); days.push(d); }
-  const dlg = formDialog(`<p class="picktitle">${esc(dinnerName(meal))}</p><p class="small" style="margin:0 0 10px">Which day?</p>
-    <div class="picklist daylist">${days.map((d, i) => { const k = dayKey(d), cur = state.plan[k], other = customText(cur) || (mealByName(cur) ? dinnerName(mealByName(cur)) : '');
-      return `<button class="pickopt" value="${k}"><strong>${i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : esc(fmtDay(d, { weekday: 'long' }))} <span class="small">${esc(fmtDay(d, { month: 'short', day: 'numeric' }))}</span></strong>${other ? `<span class="small">Replaces ${esc(other)}</span>` : ''}</button>`; }).join('')}</div>
+  const curOf = (k) => (kind === 'dinner' ? state.plan[k] : kind === 'dessert' ? null : slotValue(k, kind)); // another dessert never replaces one
+  const dlg = formDialog(`<p class="picktitle">${esc(dinnerName(meal))}</p><p class="small" style="margin:0 0 10px">Which day${kind === 'dinner' ? '' : ` (as ${kind})`}?</p>
+    <div class="picklist daylist">${days.map((d, i) => { const k = dayKey(d), cur = curOf(k), other = customText(cur) || (mealByName(cur) ? dinnerName(mealByName(cur)) : '');
+      return `<button class="pickopt" value="${k}"><strong>${i === 0 ? (kind === 'dinner' ? 'Tonight' : 'Today') : i === 1 ? 'Tomorrow' : esc(fmtDay(d, { weekday: 'long' }))} <span class="small">${esc(fmtDay(d, { month: 'short', day: 'numeric' }))}</span></strong>${other ? `<span class="small">Replaces ${esc(other)}</span>` : ''}</button>`; }).join('')}</div>
     <div class="row-btns"><button class="btn ghost" value="">Cancel</button></div>`);
   $('#formdlg').classList.add('centered');
   const r = await dlg;
   if (!r.value) return;
-  setPlan(r.value, meal.rid);
-  toast(`Planned for ${r.value === dayKey(today) ? 'tonight' : fmtDay(keyToDate(r.value), { weekday: 'long' })}`);
+  setPlan(r.value, meal.rid, kind === 'dessert' ? nextDessertSlot(r.value) : kind);
+  toast(`Planned for ${r.value === dayKey(today) ? (kind === 'dinner' ? 'tonight' : 'today') : fmtDay(keyToDate(r.value), { weekday: 'long' })}`);
 }
 let todayWasDone = null; // was everything for today done when the Meals page was last drawn (to slide it shut once)
 function renderMeals() {

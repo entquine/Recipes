@@ -1174,3 +1174,5 @@ nav.seg[aria-label="Planning"] a { flex: 1 1 auto; white-space: nowrap; padding-
 .colact.yes.on { background: var(--c1); color: #fff; }
 .colact.no.on { background: var(--danger); color: #fff; }
 .colyes .ic { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }
+.calbtn { width: 100%; margin: 2px 0 12px; }
+.calbtn .ic { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
