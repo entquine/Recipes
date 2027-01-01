@@ -125,8 +125,9 @@ function buildCollections(rows) {
     if (!out.has(c)) out.set(c, { name: c, slug: slug(c), items: [] });
     const o = parseFloat(r.order);
     out.get(c).items.push({ name, image: r.image || '', text: r.text || '', link: r.link || '', recipe: r.recipe || '', order: isNaN(o) ? 1e6 + i : o });
+    if (/^(yes|y|true)$/i.test(r.hidden || '')) out.get(c).hidden = true; // Hidden = yes on any row puts the whole collection away for now
   });
-  return [...out.values()].map((c) => ({ ...c, items: c.items.sort((a, b) => a.order - b.order) }));
+  return [...out.values()].filter((c) => !c.hidden).map((c) => ({ ...c, items: c.items.sort((a, b) => a.order - b.order) }));
 }
 // Shopping details on an ingredient row (columns Shop item / Shop qty / Shop unit / Shop section).
 // null = not filled in yet; { none: true } = never bought (e.g. water).

@@ -310,11 +310,14 @@ def collections_check(wb, names, path, errors, warnings):
         errors.append(f"Collections columns must be {COLLECTION_COLS}, found {header}")
         return
     root = os.path.dirname(os.path.abspath(path))
-    counts = {}
+    counts, hidden_colls = {}, set()
     for i, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
         if not row or not any(row):
             continue
         coll, order, name, image, text, link, recipe = (list(row) + [None] * 7)[:7]
+        hidden = str((list(row) + [None] * 8)[7] or "").strip().lower() in ("yes", "y", "true")
+        if hidden:
+            hidden_colls.add(str(coll).strip())
         where = f"Collections row {i}"
         if not coll or not name:
             errors.append(f"{where}: needs a Collection and a Name")
@@ -337,7 +340,7 @@ def collections_check(wb, names, path, errors, warnings):
         if recipe and str(recipe).strip() not in ALL_IDS:
             errors.append(f"{where}: Recipe {recipe!r} is not a dish ID in Recipes or Archive")
     for c, n in counts.items():
-        print(f"Collection {c!r}: {n} ideas")
+        print(f"Collection {c!r}: {n} ideas{' (hidden in the app)' if c in hidden_colls else ''}")
 
 
 if __name__ == "__main__":
